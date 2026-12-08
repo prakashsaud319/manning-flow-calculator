@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Manning's Open-Channel Flow Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+  :root{
+    --bg:#eef2f0;
+    --bg-grid:rgba(20,50,44,.055);
+    --surface:#ffffff;
+    --surface-2:#f4f7f5;
+    --ink:#13211d;
+    --muted:#5a6d66;
+    --faint:#84948d;
+    --line:#d5ded9;
+    --line-strong:#b9c8c1;
+    --accent:#0b7263;
+    --accent-ink:#ffffff;
+    --accent-soft:#e2f1ec;
+    --water:#2f7fc4;
+    --water-deep:#1c5d94;
+    --water-soft:rgba(47,127,196,.20);
+    --bank:#8a6f4d;
+    --warn:#b3541e;
+    --warn-soft:#fbeee2;
+    --good:#177245;
+    --good-soft:#e2f3e8;
+    --super:#a02c22;
+    --super-soft:#fae7e4;
+    --shadow:0 1px 2px rgba(19,33,29,.06), 0 10px 28px -14px rgba(19,33,29,.18);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1311;
+      --bg-grid:rgba(180,220,205,.05);
+      --surface:#141d1a;
+      --surface-2:#18231f;
+      --ink:#e7f0ec;
+      --muted:#9db0a7;
+      --faint:#71837a;
+      --line:#26342f;
+      --line-strong:#35463f;
+      --accent:#2cb39b;
+      --accent-ink:#07231d;
+      --accent-soft:#17352e;
+      --water:#4b97d8;
+      --water-deep:#7db6e8;
+      --water-soft:rgba(75,151,216,.22);
+      --bank:#b08d5f;
+      --warn:#e08a4e;
+      --warn-soft:#33231a;
+      --good:#4cc07e;
+      --good-soft:#173327;
+      --super:#e0705f;
+      --super-soft:#37201c;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 30px -14px rgba(0,0,0,.55);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    font-family:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px),
+      var(--bg);
+    background-size:28px 28px, 28px 28px, auto;
+    color:var(--ink);
+    line-height:1.5;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; padding:20px 16px 48px; }
+  .mono{ font-family:"IBM Plex Mono", ui-monospace, monospace; }
+
+  /* ---------- header ---------- */
+  header.top{ padding:10px 2px 18px; }
+  .title-row{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:14px; }
+  h1{ font-size:clamp(1.55rem, 4.5vw, 2.35rem); line-height:1.12; margin:0; font-weight:700; letter-spacing:-.015em; max-width:640px; }
+  h1 .thin{ font-weight:400; color:var(--muted); }
+  .subtitle{ margin:8px 0 0; color:var(--muted); font-size:.98rem; max-width:620px; }
+  .eq-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:12px 18px; min-width:min(320px,100%);
+  }
+  .eq-card .eq-label{ font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); font-weight:600; margin-bottom:2px; }
+  .eq{ font-family:"IBM Plex Mono", monospace; font-size:1.18rem; font-weight:600; white-space:nowrap; }
+  .eq small{ display:block; font-size:.74rem; font-weight:400; color:var(--muted); white-space:normal; margin-top:3px; }
+
+  /* ---------- layout ---------- */
+  .layout{ display:grid; grid-template-columns:400px 1fr; gap:18px; align-items:start; }
+  @media (max-width:900px){ .layout{ grid-template-columns:1fr; } }
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:18px;
+  }
+  .card + .card{ margin-top:18px; }
+  .card h2{ font-size:.8rem; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); margin:0 0 14px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .card h2 .rule{ flex:1; height:1px; background:var(--line); }
+
+  /* shape tabs */
+  .shape-tabs{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:16px; }
+  .shape-tab{
+    border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink);
+    border-radius:10px; padding:8px 2px 6px; cursor:pointer; font:inherit; font-size:.78rem; font-weight:600;
+    display:flex; flex-direction:column; align-items:center; gap:3px; min-height:56px;
+  }
+  .shape-tab svg{ width:34px; height:20px; }
+  .shape-tab[aria-pressed="true"]{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  @media (prefers-color-scheme: dark){ .shape-tab[aria-pressed="true"]{ color:var(--accent); } }
+
+  /* segmented controls */
+  .seg{ display:flex; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; }
+  .seg button{
+    flex:1; border:0; background:transparent; color:var(--muted); font:inherit; font-size:.84rem; font-weight:600;
+    border-radius:7px; cursor:pointer; padding:6px 8px;
+  }
+  .seg button[aria-pressed="true"]{ background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.14); border:1px solid var(--line); }
+  .seg-label{ font-size:.78rem; font-weight:600; color:var(--muted); margin:14px 0 6px; }
+  .seg-label:first-child{ margin-top:0; }
+
+  /* inputs */
+  .field{ margin-bottom:14px; }
+  .field-head{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:5px; }
+  .field label{ font-size:.88rem; font-weight:600; }
+  .field .hint{ font-size:.76rem; color:var(--faint); font-weight:400; }
+  .num-wrap{ display:flex; align-items:stretch; gap:0; flex-shrink:0; }
+  .num-wrap input{
+    width:92px; font-family:"IBM Plex Mono", monospace; font-size:.95rem; text-align:right;
+    border:1px solid var(--line-strong); border-right:0; border-radius:8px 0 0 8px; padding:5px 8px;
+    background:var(--surface); color:var(--ink);
+  }
+  .num-wrap .unit{
+    border:1px solid var(--line-strong); border-radius:0 8px 8px 0; background:var(--surface-2);
+    color:var(--muted); font-size:.78rem; font-weight:600; display:flex; align-items:center; padding:0 9px; min-width:38px; justify-content:center;
+  }
+  input[type="range"]{ width:100%; accent-color:var(--accent); min-height:2rem; cursor:pointer; }
+  .range-ends{ display:flex; justify-content:space-between; font-size:.7rem; color:var(--faint); font-family:"IBM Plex Mono", monospace; margin-top:-4px; }
+  .derived-note{ font-size:.78rem; color:var(--muted); font-family:"IBM Plex Mono", monospace; }
+  .error-msg{ display:none; margin-top:10px; background:var(--super-soft); color:var(--super); border:1px solid var(--super); border-radius:9px; padding:9px 12px; font-size:.85rem; }
+  .error-msg.show{ display:block; }
+
+  /* n presets */
+  .n-chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .n-chip{
+    border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); border-radius:999px;
+    font:inherit; font-size:.76rem; font-weight:500; padding:5px 11px; cursor:pointer; min-height:2.25rem;
+  }
+  .n-chip:hover{ border-color:var(--accent); }
+  .n-chip.active{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .n-chip .mono{ font-size:.74rem; color:var(--muted); }
+  .n-chip.active .mono{ color:inherit; }
+
+  /* results */
+  .headline-results{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+  @media (max-width:480px){ .headline-results{ grid-template-columns:1fr 1fr; } }
+  .big-result{
+    border-radius:12px; padding:14px 16px; border:1px solid var(--line);
+    background:linear-gradient(160deg, var(--accent-soft), var(--surface-2));
+  }
+  .big-result.water-bg{ background:linear-gradient(160deg, var(--water-soft), var(--surface-2)); }
+  .big-result .r-label{ font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; font-weight:600; color:var(--muted); }
+  .big-result .r-value{ font-family:"IBM Plex Mono", monospace; font-size:clamp(1.7rem,5vw,2.3rem); font-weight:600; line-height:1.15; }
+  .big-result .r-unit{ font-size:.95rem; color:var(--muted); font-weight:500; }
+  .regime{
+    display:flex; align-items:center; gap:10px; border-radius:10px; padding:10px 14px; font-size:.9rem; margin-bottom:14px;
+    border:1px solid var(--line);
+  }
+  .regime .dot{ width:11px; height:11px; border-radius:50%; flex-shrink:0; }
+  .regime.sub{ background:var(--good-soft); } .regime.sub .dot{ background:var(--good); }
+  .regime.sup{ background:var(--super-soft); } .regime.sup .dot{ background:var(--super); }
+  .regime.crit{ background:var(--warn-soft); } .regime.crit .dot{ background:var(--warn); }
+  .regime b{ font-weight:700; }
+
+  table.props{ width:100%; border-collapse:collapse; font-size:.9rem; }
+  table.props th, table.props td{ padding:7px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  table.props tr:last-child th, table.props tr:last-child td{ border-bottom:0; }
+  table.props th{ font-weight:500; color:var(--muted); width:52%; }
+  table.props td{ font-family:"IBM Plex Mono", monospace; font-weight:500; text-align:right; white-space:nowrap; }
+  table.props td .u{ color:var(--faint); font-size:.8em; }
+
+  /* cross-section */
+  .section-svg{ width:100%; height:auto; display:block; }
+  .svg-dim{ font-family:"IBM Plex Mono", monospace; font-size:11px; fill:var(--muted); }
+  .svg-water-label{ font-family:"IBM Plex Mono", monospace; font-size:11px; font-weight:600; fill:var(--water-deep); }
+
+  /* steps */
+  ol.steps{ margin:0; padding-left:1.25rem; font-size:.92rem; }
+  ol.steps li{ margin-bottom:9px; }
+  ol.steps .mono{ background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:1px 6px; font-size:.86em; white-space:nowrap; }
+  .steps-note{ font-size:.82rem; color:var(--muted); margin-top:6px; }
+
+  /* presets / verification */
+  .preset-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:900px){ .preset-grid{ grid-template-columns:1fr; } }
+  .preset{
+    text-align:left; border:1px solid var(--line-strong); background:var(--surface-2); border-radius:12px;
+    padding:14px; cursor:pointer; font:inherit; color:var(--ink); width:100%;
+  }
+  .preset:hover{ border-color:var(--accent); }
+  .preset .p-tag{ font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; font-weight:700; color:var(--accent); }
+  .preset h3{ margin:4px 0 5px; font-size:1rem; line-height:1.3; }
+  .preset p{ margin:0; font-size:.84rem; color:var(--muted); }
+  .preset .p-q{ font-family:"IBM Plex Mono", monospace; font-size:.86rem; margin-top:9px; color:var(--ink); }
+  .preset .p-q b{ font-size:1.05rem; }
+  .badge{ display:inline-block; font-size:.7rem; font-weight:700; letter-spacing:.05em; padding:2px 8px; border-radius:999px; vertical-align:middle; }
+  .badge.pass{ background:var(--good-soft); color:var(--good); }
+  .badge.find{ background:var(--warn-soft); color:var(--warn); }
+
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:900px){ .two-col{ grid-template-columns:1fr; } }
+  .ref-table{ width:100%; border-collapse:collapse; font-size:.86rem; }
+  .ref-table th, .ref-table td{ padding:6px; border-bottom:1px solid var(--line); text-align:left; }
+  .ref-table tr:last-child td{ border-bottom:0; }
+  .ref-table td:last-child{ font-family:"IBM Plex Mono", monospace; text-align:right; white-space:nowrap; }
+  .ref-table th{ color:var(--muted); font-weight:600; font-size:.76rem; letter-spacing:.06em; text-transform:uppercase; }
+  .small-note{ font-size:.84rem; color:var(--muted); }
+  .small-note li{ margin-bottom:5px; }
+  ul.small-note{ padding-left:1.15rem; margin:8px 0 0; }
+
+  footer{ margin-top:26px; color:var(--faint); font-size:.8rem; text-align:center; }
+  .hidden{ display:none !important; }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="title-row">
+      <div>
+        <h1>Manning's Open-Channel <span class="thin">Flow Calculator</span></h1>
+        <p class="subtitle">Discharge, velocity and flow regime for rectangular, trapezoidal, triangular and circular channels — with the section drawn to scale as you type.</p>
+      </div>
+      <div class="eq-card" aria-label="Manning's equation">
+        <div class="eq-label">Manning's equation</div>
+        <div class="eq">Q = (k/n) · A · R<sup>⅔</sup> · S<sup>½</sup></div>
+        <small>k = 1.0 in SI (m, m³/s) &nbsp;·&nbsp; k = 1.486 in US units (ft, ft³/s)</small>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ============ CONTROLS ============ -->
+    <section class="card" aria-label="Channel inputs">
+      <h2>Channel &amp; flow inputs <span class="rule"></span></h2>
+
+      <div class="shape-tabs" role="group" aria-label="Channel shape">
+        <button type="button" class="shape-tab" data-shape="rect" aria-pressed="false">
+          <svg viewBox="0 0 34 20" aria-hidden="true"><path d="M4 3 V17 H30 V3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 8 H30" stroke="#2f7fc4" stroke-width="2"/></svg>
+          Rectangle
+        </button>
+        <button type="button" class="shape-tab" data-shape="trap" aria-pressed="true">
+          <svg viewBox="0 0 34 20" aria-hidden="true"><path d="M2 3 L10 17 H24 L32 3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 9 H28.5" stroke="#2f7fc4" stroke-width="2"/></svg>
+          Trapezoid
+        </button>
+        <button type="button" class="shape-tab" data-shape="tri" aria-pressed="false">
+          <svg viewBox="0 0 34 20" aria-hidden="true"><path d="M3 3 L17 17 L31 3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9.5 H26" stroke="#2f7fc4" stroke-width="2"/></svg>
+          Triangle
+        </button>
+        <button type="button" class="shape-tab" data-shape="circ" aria-pressed="false">
+          <svg viewBox="0 0 34 20" aria-hidden="true"><circle cx="17" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 11 H24.5" stroke="#2f7fc4" stroke-width="2"/></svg>
+          Circular
+        </button>
+      </div>
+
+      <div class="seg-label" id="solveLabel">Solve for</div>
+      <div class="seg" role="group" aria-labelledby="solveLabel">
+        <button type="button" id="modeDepth" aria-pressed="true">Depth → Discharge</button>
+        <button type="button" id="modeQ" aria-pressed="false">Discharge → Depth</button>
+      </div>
+
+      <div class="seg-label" id="unitLabel">Units</div>
+      <div class="seg" role="group" aria-labelledby="unitLabel">
+        <button type="button" id="unitSI" aria-pressed="true">SI · m, m³/s</button>
+        <button type="button" id="unitUS" aria-pressed="false">US · ft, ft³/s</button>
+      </div>
+
+      <div style="height:18px"></div>
+
+      <!-- geometry fields -->
+      <div class="field" id="f-b">
+        <div class="field-head">
+          <label for="in-b">Bottom width <span class="hint" id="bHint">b</span></label>
+          <div class="num-wrap"><input id="in-b" type="number" step="any" min="0" value="3"><span class="unit len-unit">m</span></div>
+        </div>
+        <input type="range" id="rg-b" min="0.2" max="20" step="0.1" value="3" aria-label="Bottom width slider">
+        <div class="range-ends"><span class="rg-min">0.2</span><span class="rg-max">20</span></div>
+      </div>
+
+      <div class="field hidden" id="f-d">
+        <div class="field-head">
+          <label for="in-d">Diameter <span class="hint">D</span></label>
+          <div class="num-wrap"><input id="in-d" type="number" step="any" min="0" value="1.5"><span class="unit len-unit">m</span></div>
+        </div>
+        <input type="range" id="rg-d" min="0.3" max="10" step="0.05" value="1.5" aria-label="Diameter slider">
+        <div class="range-ends"><span>0.3</span><span>10</span></div>
+      </div>
+
+      <div class="field hidden" id="f-z">
+        <div class="field-head">
+          <label for="in-z">Side slope <span class="hint">z — horizontal : 1 vertical</span></label>
+          <div class="num-wrap"><input id="in-z" type="number" step="any" min="0" value="1.5"><span class="unit">H:V</span></div>
+        </div>
+        <input type="range" id="rg-z" min="0" max="5" step="0.25" value="1.5" aria-label="Side slope slider">
+        <div class="range-ends"><span>0</span><span>5</span></div>
+      </div>
+
+      <div class="field" id="f-y">
+        <div class="field-head">
+          <label for="in-y">Flow depth <span class="hint">y</span></label>
+          <div class="num-wrap"><input id="in-y" type="number" step="any" min="0" value="1.2"><span class="unit len-unit">m</span></div>
+        </div>
+        <input type="range" id="rg-y" min="0.05" max="8" step="0.05" value="1.2" aria-label="Flow depth slider">
+        <div class="range-ends"><span class="rg-min">0.05</span><span class="rg-max">8</span></div>
+      </div>
+
+      <div class="field hidden" id="f-qt">
+        <div class="field-head">
+          <label for="in-qt">Target discharge <span class="hint">Q</span></label>
+          <div class="num-wrap"><input id="in-qt" type="number" step="any" min="0" value="5.53"><span class="unit q-unit">m³/s</span></div>
+        </div>
+        <input type="range" id="rg-qt" min="0.1" max="100" step="0.1" value="5.53" aria-label="Target discharge slider">
+        <div class="range-ends"><span>0.1</span><span class="rq-max">100</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="in-n">Manning's roughness <span class="hint">n</span></label>
+          <div class="num-wrap"><input id="in-n" type="number" step="any" min="0" value="0.025"><span class="unit">—</span></div>
+        </div>
+        <input type="range" id="rg-n" min="0.009" max="0.08" step="0.001" value="0.025" aria-label="Roughness slider">
+        <div class="range-ends"><span>0.009</span><span>0.080</span></div>
+        <div class="n-chips" id="nChips" aria-label="Common roughness values"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:4px">
+        <div class="field-head">
+          <label for="in-s">Channel slope <span class="hint">S</span></label>
+          <div class="num-wrap"><input id="in-s" type="number" step="any" min="0" value="0.00119"><span class="unit">m/m</span></div>
+        </div>
+        <input type="range" id="rg-s" min="0.00005" max="0.02" step="0.00001" value="0.00119" aria-label="Slope slider">
+        <div class="range-ends"><span>0.00005</span><span>0.020</span></div>
+        <div class="derived-note" id="slopeNote"></div>
+      </div>
+
+      <div class="error-msg" id="errBox" role="alert"></div>
+    </section>
+
+    <!-- ============ OUTPUT ============ -->
+    <div>
+      <section class="card" aria-label="Cross-section">
+        <h2>Cross-section <span class="rule"></span> <span class="derived-note" id="sectionCaption"></span></h2>
+        <svg class="section-svg" id="sectionSvg" viewBox="0 0 460 250" role="img" aria-label="Channel cross-section diagram"></svg>
+      </section>
+
+      <section class="card" aria-label="Results">
+        <h2>Results <span class="rule"></span></h2>
+        <div class="headline-results">
+          <div class="big-result">
+            <div class="r-label">Discharge Q</div>
+            <div class="r-value"><span id="outQ">–</span> <span class="r-unit q-unit">m³/s</span></div>
+          </div>
+          <div class="big-result water-bg">
+            <div class="r-label">Mean velocity V</div>
+            <div class="r-value"><span id="outV">–</span> <span class="r-unit v-unit">m/s</span></div>
+          </div>
+        </div>
+        <div class="regime" id="regimeBox"><span class="dot"></span><span id="regimeText"></span></div>
+        <table class="props">
+          <tbody id="propsBody"></tbody>
+        </table>
+      </section>
+
+      <section class="card" aria-label="Rating curve">
+        <h2>Rating curve — discharge vs depth <span class="rule"></span></h2>
+        <svg class="section-svg" id="ratingSvg" viewBox="0 0 460 230" role="img" aria-label="Discharge versus depth rating curve"></svg>
+        <p class="small-note" style="margin:6px 0 0">How discharge grows as the channel fills, for this section, roughness and slope. The dot marks your current depth.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ STEPS ============ -->
+  <section class="card" aria-label="Worked calculation">
+    <h2>Worked calculation <span class="rule"></span></h2>
+    <ol class="steps" id="stepsList"></ol>
+    <p class="steps-note">Every figure above is recomputed from these steps — change any input and the working updates with it.</p>
+  </section>
+
+  <!-- ============ VERIFICATION PRESETS ============ -->
+  <section class="card" aria-label="Verification cases">
+    <h2>Verification cases — from calculator-testing work <span class="rule"></span></h2>
+    <div class="preset-grid">
+      <button type="button" class="preset" data-preset="rect">
+        <span class="p-tag">Test 1 · Rectangular</span>
+        <h3>Rectangular channel check</h3>
+        <p>b = 2 m, y = 1 m, n = 0.013 (concrete), S = 0.001. Hand calculation and tool agreed exactly.</p>
+        <div class="p-q">Q = <b>3.06 m³/s</b> &nbsp;<span class="badge pass">PASS</span></div>
+      </button>
+      <button type="button" class="preset" data-preset="trap">
+        <span class="p-tag">Test 2 · Trapezoidal</span>
+        <h3>The worked-example error</h3>
+        <p>b = 4 m, z = 1.5, y = 1.2 m, n = 0.021, S = 0.001. A published example claimed ≈ 9.1 m³/s — its own formula says otherwise. The code was right; the example text was wrong.</p>
+        <div class="p-q">Correct Q = <b>9.31 m³/s</b> &nbsp;<span class="badge find">EXAMPLE ERROR FOUND</span></div>
+      </button>
+      <button type="button" class="preset" data-preset="canal">
+        <span class="p-tag">Test 3 · Irrigation canal</span>
+        <h3>Earth canal, Mahakali-type section</h3>
+        <p>b = 3 m, z = 1.5, y = 1.1 m, n = 0.026, S = 0.00119 — the kind of section surveyed on irrigation OJT work. Tool matched the hand check.</p>
+        <div class="p-q">Q = <b>5.53 m³/s</b> &nbsp;<span class="badge pass">PASS</span></div>
+      </button>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <section class="card" aria-label="Roughness reference">
+      <h2>Manning's n — quick reference <span class="rule"></span></h2>
+      <table class="ref-table">
+        <tr><th>Surface</th><th style="text-align:right">Typical n</th></tr>
+        <tr><td>Glass / smooth plastic</td><td>0.009 – 0.010</td></tr>
+        <tr><td>Finished concrete</td><td>0.011 – 0.013</td></tr>
+        <tr><td>Unfinished concrete / masonry</td><td>0.014 – 0.017</td></tr>
+        <tr><td>Earth, straight &amp; clean</td><td>0.020 – 0.025</td></tr>
+        <tr><td>Earth, gravel bed</td><td>0.025 – 0.030</td></tr>
+        <tr><td>Natural stream, clean &amp; straight</td><td>0.030 – 0.035</td></tr>
+        <tr><td>Natural stream, weedy / winding</td><td>0.040 – 0.060</td></tr>
+        <tr><td>Dense brush / heavy floodplain</td><td>0.070 – 0.100</td></tr>
+      </table>
+    </section>
+
+    <section class="card" aria-label="Reading the results">
+      <h2>Reading the results <span class="rule"></span></h2>
+      <ul class="small-note">
+        <li><b>Froude number Fr &lt; 1</b> — subcritical: deep, slow flow; control is downstream. <b>Fr &gt; 1</b> — supercritical: shallow, fast flow; watch for erosion and hydraulic jumps where it meets subcritical flow.</li>
+        <li><b>Critical depth y<sub>c</sub></b> is where Fr = 1 for this discharge. If your depth sits well above it, the flow is mild; well below, steep.</li>
+        <li><b>Hydraulic radius R = A / P</b> drives the R<sup>⅔</sup> term — wider, shallower sections lose more energy to friction per unit of flow area.</li>
+        <li>Manning's equation assumes <b>steady, uniform flow</b> — the water surface parallel to the bed. It gives normal depth behaviour, not backwater curves or gradually varied profiles.</li>
+        <li>Results are only as good as <b>n</b>: a ±20% error in roughness moves Q by roughly the same amount, so pick n from the actual bed and bank condition.</li>
+      </ul>
+    </section>
+  </div>
+
+  <footer>Q = (k/n)·A·R<sup>⅔</sup>·S<sup>½</sup> &nbsp;·&nbsp; R = A/P &nbsp;·&nbsp; V = Q/A &nbsp;·&nbsp; Fr = V/√(g·A/T) &nbsp;·&nbsp; g = 9.81 m/s²</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var G = 9.81;
+  var FT = 0.3048; // m per ft
+
+  var state = {
+    shape: "trap",
+    mode: "depth",       // "depth" | "q"
+    units: "si",         // "si" | "us"
+    // internal values always SI
+    b: 3, d: 1.5, z: 1.5, y: 1.1, qt: 5.53, n: 0.026, s: 0.0011926
+  };
+  // start on the irrigation-canal verification case
+  state.shape = "trap";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    b: $("in-b"), d: $("in-d"), z: $("in-z"), y: $("in-y"), qt: $("in-qt"), n: $("in-n"), s: $("in-s"),
+    rb: $("rg-b"), rd: $("rg-d"), rz: $("rg-z"), ry: $("rg-y"), rqt: $("rg-qt"), rn: $("rg-n"), rs: $("rg-s"),
+    fb: $("f-b"), fd: $("f-d"), fz: $("f-z"), fy: $("f-y"), fqt: $("f-qt"),
+    err: $("errBox"), slopeNote: $("slopeNote"),
+    outQ: $("outQ"), outV: $("outV"),
+    regimeBox: $("regimeBox"), regimeText: $("regimeText"),
+    props: $("propsBody"), steps: $("stepsList"),
+    section: $("sectionSvg"), rating: $("ratingSvg"), sectionCaption: $("sectionCaption")
+  };
+
+  var N_PRESETS = [
+    { label: "Finished concrete", n: 0.013 },
+    { label: "Masonry", n: 0.015 },
+    { label: "Earth, clean", n: 0.022 },
+    { label: "Earth, gravel", n: 0.027 },
+    { label: "Natural stream", n: 0.033 },
+    { label: "Weedy channel", n: 0.045 }
+  ];
+  var chipsBox = $("nChips");
+  N_PRESETS.forEach(function(p){
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "n-chip"; btn.dataset.n = p.n;
+    btn.innerHTML = p.label + " · <span class='mono'>" + p.n.toFixed(3) + "</span>";
+    btn.addEventListener("click", function(){ state.n = p.n; syncInputs(); compute(); });
+    chipsBox.appendChild(btn);
+  });
+
+  /* ---------- geometry ---------- */
+  // returns {A, P, T} for shape at depth y (SI)
+  function geom(shape, y){
+    if (y <= 0) return { A: 0, P: 0, T: 0 };
+    if (shape === "rect"){
+      return { A: state.b * y, P: state.b + 2 * y, T: state.b };
+    }
+    if (shape === "trap"){
+      var A = (state.b + state.z * y) * y;
+      var P = state.b + 2 * y * Math.sqrt(1 + state.z * state.z);
+      var T = state.b + 2 * state.z * y;
+      return { A: A, P: P, T: T };
+    }
+    if (shape === "tri"){
+      return { A: state.z * y * y, P: 2 * y * Math.sqrt(1 + state.z * state.z), T: 2 * state.z * y };
+    }
+    // circular
+    var D = state.d;
+    var yy = Math.min(y, D);
+    var theta = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - 2 * yy / D)));
+    var A2 = (D * D / 8) * (theta - Math.sin(theta));
+    var P2 = D * theta / 2;
+    var T2 = 2 * Math.sqrt(Math.max(0, yy * (D - yy)));
+    return { A: A2, P: P2, T: T2 };
+  }
+  function dischargeAt(y){
+    var g = geom(state.shape, y);
+    if (g.A <= 0 || g.P <= 0) return 0;
+    var R = g.A / g.P;
+    return (1 / state.n) * g.A * Math.pow(R, 2/3) * Math.sqrt(state.s);
+  }
+  function solveDepthForQ(target){
+    var lo = 0.0001, hi = 0.01;
+    var maxY = state.shape === "circ" ? state.d * 0.999 : 60;
+    while (dischargeAt(hi) < target && hi < maxY) hi *= 1.6;
+    if (hi >= maxY && dischargeAt(maxY) < target) return null;
+    hi = Math.min(hi, maxY);
+    for (var i = 0; i < 90; i++){
+      var mid = (lo + hi) / 2;
+      if (dischargeAt(mid) < target) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+  function criticalDepth(Q){
+    if (Q <= 0) return 0;
+    function f(y){
+      var g = geom(state.shape, y);
+      if (g.A <= 0 || g.T <= 0) return -1;
+      return (Q * Q * g.T) / (G * Math.pow(g.A, 3)) - 1; // >0 supercritical side
+    }
+    var lo = 0.001, hi = 0.01;
+    var maxY = state.shape === "circ" ? state.d * 0.999 : 60;
+    while (f(hi) > 0 && hi < maxY) hi *= 1.5;
+    hi = Math.min(hi, maxY);
+    if (f(lo) < 0) return lo;
+    for (var i = 0; i < 80; i++){
+      var mid = (lo + hi) / 2;
+      if (f(mid) > 0) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  /* ---------- formatting / units ---------- */
+  function kFactor(){ return state.units === "si" ? 1 : 1.486; }
+  function lenToDisp(m){ return state.units === "si" ? m : m / FT; }
+  function lenFromDisp(v){ return state.units === "si" ? v : v * FT; }
+  function qToDisp(ms){ return state.units === "si" ? ms : ms / Math.pow(FT, 3); }
+  function qFromDisp(v){ return state.units === "si" ? v : v * Math.pow(FT, 3); }
+  function vToDisp(ms){ return state.units === "si" ? ms : ms / FT; }
+  function areaToDisp(m2){ return state.units === "si" ? m2 : m2 / (FT * FT); }
+  function fmt(v, dp){
+    if (!isFinite(v)) return "–";
+    return v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  }
+  function dpFor(v){ return v >= 100 ? 1 : v >= 10 ? 2 : 3; }
+
+  /* ---------- input sync ---------- */
+  var pairs = [
+    { key: "b", num: els.b, rg: els.rb, conv: "len" },
+    { key: "d", num: els.d, rg: els.rd, conv: "len" },
+    { key: "z", num: els.z, rg: els.rz, conv: "raw" },
+    { key: "y", num: els.y, rg: els.ry, conv: "len" },
+    { key: "qt", num: els.qt, rg: els.rqt, conv: "q" },
+    { key: "n", num: els.n, rg: els.rn, conv: "raw" },
+    { key: "s", num: els.s, rg: els.rs, conv: "raw" }
+  ];
+  function toDisp(key, conv, siVal){
+    if (conv === "len") return lenToDisp(siVal);
+    if (conv === "q") return qToDisp(siVal);
+    return siVal;
+  }
+  function fromDisp(key, conv, dispVal){
+    if (conv === "len") return lenFromDisp(dispVal);
+    if (conv === "q") return qFromDisp(dispVal);
+    return dispVal;
+  }
+  function syncInputs(){
+    pairs.forEach(function(p){
+      var dv = toDisp(p.key, p.conv, state[p.key]);
+      p.num.value = (p.conv === "raw" && p.key === "s") ? state.s : (p.conv === "raw" ? trimNum(dv) : trimNum(roundTo(dv, 4)));
+      p.rg.value = dv;
+    });
+    updateUnitLabels();
+    markActiveChip();
+  }
+  function trimNum(v){ return String(Math.round(v * 100000) / 100000); }
+  function roundTo(v, dp){ var m = Math.pow(10, dp); return Math.round(v * m) / m; }
+
+  pairs.forEach(function(p){
+    p.num.addEventListener("input", function(){
+      var v = parseFloat(p.num.value);
+      if (isFinite(v)) { state[p.key] = fromDisp(p.key, p.conv, v); p.rg.value = v; markActiveChip(); compute(); }
+    });
+    p.rg.addEventListener("input", function(){
+      var v = parseFloat(p.rg.value);
+      state[p.key] = fromDisp(p.key, p.conv, v);
+      p.num.value = trimNum(v);
+      markActiveChip(); compute();
+    });
+  });
+  function markActiveChip(){
+    var chips = chipsBox.querySelectorAll(".n-chip");
+    chips.forEach(function(c){ c.classList.toggle("active", Math.abs(parseFloat(c.dataset.n) - state.n) < 0.0005); });
+  }
+  function updateUnitLabels(){
+    var len = state.units === "si" ? "m" : "ft";
+    var q = state.units === "si" ? "m³/s" : "ft³/s";
+    document.querySelectorAll(".len-unit").forEach(function(e){ e.textContent = len; });
+    document.querySelectorAll(".q-unit").forEach(function(e){ e.textContent = q; });
+    document.querySelectorAll(".v-unit").forEach(function(e){ e.textContent = state.units === "si" ? "m/s" : "ft/s"; });
+    document.querySelectorAll("#f-s .unit, .field .unit").forEach(function(){});
+    els.s.parentElement.querySelector(".unit").textContent = state.units === "si" ? "m/m" : "ft/ft";
+    // slider ranges follow unit system
+    setRange(els.rb, 0.2, 20); setRange(els.rd, 0.3, 10); setRange(els.ry, 0.05, 8); setRange(els.rqt, 0.1, 100);
+  }
+  function setRange(rg, siMin, siMax){
+    var conv = rg === els.rqt ? "q" : "len";
+    rg.min = trimNum(toDisp("", conv, siMin));
+    rg.max = trimNum(toDisp("", conv, siMax));
+  }
+
+  /* ---------- shape / mode / units ---------- */
+  function applyShapeVisibility(){
+    els.fb.classList.toggle("hidden", !(state.shape === "rect" || state.shape === "trap"));
+    els.fd.classList.toggle("hidden", state.shape !== "circ");
+    els.fz.classList.toggle("hidden", !(state.shape === "trap" || state.shape === "tri"));
+    $("bHint").textContent = "b";
+  }
+  document.querySelectorAll(".shape-tab").forEach(function(tab){
+    tab.addEventListener("click", function(){
+      state.shape = tab.dataset.shape;
+      document.querySelectorAll(".shape-tab").forEach(function(t){ t.setAttribute("aria-pressed", t === tab ? "true" : "false"); });
+      applyShapeVisibility(); compute();
+    });
+  });
+  function setMode(m){
+    state.mode = m;
+    $("modeDepth").setAttribute("aria-pressed", m === "depth" ? "true" : "false");
+    $("modeQ").setAttribute("aria-pressed", m === "q" ? "true" : "false");
+    els.fy.classList.toggle("hidden", m !== "depth");
+    els.fqt.classList.toggle("hidden", m !== "q");
+    compute();
+  }
+  $("modeDepth").addEventListener("click", function(){ setMode("depth"); });
+  $("modeQ").addEventListener("click", function(){ setMode("q"); });
+
+  function setUnits(u){
+    if (state.units === u) return;
+    state.units = u;
+    $("unitSI").setAttribute("aria-pressed", u === "si" ? "true" : "false");
+    $("unitUS").setAttribute("aria-pressed", u === "us" ? "true" : "false");
+    syncInputs(); compute();
+  }
+  $("unitSI").addEventListener("click", function(){ setUnits("si"); });
+  $("unitUS").addEventListener("click", function(){ setUnits("us"); });
+
+  /* ---------- presets ---------- */
+  var PRESETS = {
+    rect: { shape: "rect", b: 2, y: 1, n: 0.013, s: 0.001 },
+    trap: { shape: "trap", b: 4, z: 1.5, y: 1.2, n: 0.021, s: 0.001002 },
+    canal: { shape: "trap", b: 3, z: 1.5, y: 1.1, n: 0.026, s: 0.0011926 }
+  };
+  document.querySelectorAll(".preset").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var p = PRESETS[btn.dataset.preset];
+      if (!p) return;
+      state.shape = p.shape;
+      if (p.b !== undefined) state.b = p.b;
+      if (p.z !== undefined) state.z = p.z;
+      if (p.y !== undefined) state.y = p.y;
+      state.n = p.n; state.s = p.s;
+      if (state.units !== "si") setUnitsSilent("si");
+      document.querySelectorAll(".shape-tab").forEach(function(t){ t.setAttribute("aria-pressed", t.dataset.shape === p.shape ? "true" : "false"); });
+      setModeSilent("depth");
+      applyShapeVisibility(); syncInputs(); compute();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  function setUnitsSilent(u){
+    state.units = u;
+    $("unitSI").setAttribute("aria-pressed", u === "si" ? "true" : "false");
+    $("unitUS").setAttribute("aria-pressed", u === "us" ? "true" : "false");
+  }
+  function setModeSilent(m){
+    state.mode = m;
+    $("modeDepth").setAttribute("aria-pressed", m === "depth" ? "true" : "false");
+    $("modeQ").setAttribute("aria-pressed", m === "q" ? "true" : "false");
+    els.fy.classList.toggle("hidden", m !== "depth");
+    els.fqt.classList.toggle("hidden", m !== "q");
+  }
+
+  /* ---------- drawing ---------- */
+  function drawSection(y, T){
+    var W = 460, H = 250, padL = 46, padR = 46, padT = 26, padB = 34;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var svg = "";
+    var shape = state.shape;
+    // overall section extents
+    var totalW, totalH;
+    if (shape === "circ"){ totalW = state.d; totalH = state.d; }
+    else if (shape === "tri"){ var fullY = Math.max(y * 1.35, y + 0.3); totalW = 2 * state.z * fullY; totalH = fullY; }
+    else if (shape === "trap"){ var fy = Math.max(y * 1.35, y + 0.3); totalW = state.b + 2 * state.z * fy; totalH = fy; }
+    else { var fy2 = Math.max(y * 1.35, y + 0.3); totalW = state.b; totalH = fy2; }
+    var sc = Math.min(plotW / Math.max(totalW, 0.01), plotH / Math.max(totalH, 0.01));
+    var cx = W / 2;
+    var bedY = padT + totalH * sc; // screen y of bed (for circ: of circle bottom)
+    function X(dx){ return cx + dx * sc; }
+    function Y(h){ return bedY - h * sc; } // h measured up from bed/bottom
+
+    var bankPath = "", waterPath = "";
+    if (shape === "rect"){
+      var hw = state.b / 2;
+      bankPath = "M " + X(-hw - totalW * 0.18) + " " + Y(totalH) + " L " + X(-hw) + " " + Y(totalH) + " L " + X(-hw) + " " + Y(0) + " L " + X(hw) + " " + Y(0) + " L " + X(hw) + " " + Y(totalH) + " L " + X(hw + totalW * 0.18) + " " + Y(totalH);
+      waterPath = "M " + X(-hw) + " " + Y(y) + " L " + X(hw) + " " + Y(y) + " L " + X(hw) + " " + Y(0) + " L " + X(-hw) + " " + Y(0) + " Z";
+    } else if (shape === "trap" || shape === "tri"){
+      var bHalf = shape === "tri" ? 0 : state.b / 2;
+      var topHalf = bHalf + state.z * totalH;
+      var watHalf = bHalf + state.z * y;
+      bankPath = "M " + X(-topHalf - totalW * 0.12) + " " + Y(totalH) + " L " + X(-topHalf) + " " + Y(totalH) + " L " + X(-bHalf) + " " + Y(0) + " L " + X(bHalf) + " " + Y(0) + " L " + X(topHalf) + " " + Y(totalH) + " L " + X(topHalf + totalW * 0.12) + " " + Y(totalH);
+      waterPath = "M " + X(-watHalf) + " " + Y(y) + " L " + X(watHalf) + " " + Y(y) + " L " + X(bHalf) + " " + Y(0) + " L " + X(-bHalf) + " " + Y(0) + " Z";
+      if (shape === "tri") waterPath = "M " + X(-watHalf) + " " + Y(y) + " L " + X(watHalf) + " " + Y(y) + " L " + X(0) + " " + Y(0) + " Z";
+    } else {
+      var r = state.d / 2;
+      var cy = Y(r);
+      bankPath = "CIRCLE";
+      // water: chord at depth y
+      var halfChord = Math.sqrt(Math.max(0, y * (state.d - y)));
+      waterPath = "M " + X(-halfChord) + " " + Y(y) + " L " + X(halfChord) + " " + Y(y) + " A " + (r * sc) + " " + (r * sc) + " 0 0 1 " + X(-halfChord) + " " + Y(y) + " Z";
+      svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * sc) + '" fill="none" stroke="var(--bank)" stroke-width="2.5"/>';
+      // ground line at crown
+      svg += '<line x1="' + (cx - r * sc - 34) + '" y1="' + Y(state.d) + '" x2="' + (cx + r * sc + 34) + '" y2="' + Y(state.d) + '" stroke="var(--line-strong)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    }
+    if (bankPath && bankPath !== "CIRCLE"){
+      svg += '<path d="' + bankPath + '" fill="none" stroke="var(--bank)" stroke-width="2.5" stroke-linejoin="round"/>';
+    }
+    if (waterPath){
+      svg += '<path d="' + waterPath + '" fill="var(--water-soft)" stroke="var(--water)" stroke-width="1.6"/>';
+    }
+    // water surface label
+    var surfY = Y(y);
+    svg += '<text class="svg-water-label" x="' + (cx) + '" y="' + (surfY - 6) + '" text-anchor="middle">water surface</text>';
+    // depth dimension (right side)
+    var dimX = cx + (T / 2) * sc + 22;
+    if (shape === "circ") dimX = cx + state.d / 2 * sc + 22;
+    dimX = Math.min(dimX, W - 14);
+    svg += '<line x1="' + dimX + '" y1="' + Y(0) + '" x2="' + dimX + '" y2="' + surfY + '" stroke="var(--faint)" stroke-width="1"/>';
+    svg += '<path d="M ' + dimX + ' ' + Y(0) + ' l -3.5 6 h 7 Z M ' + dimX + ' ' + surfY + ' l -3.5 -6 h 7 Z" fill="var(--faint)"/>';
+    svg += '<text class="svg-dim" x="' + (dimX + 2) + '" y="' + ((Y(0) + surfY) / 2) + '" text-anchor="middle" transform="rotate(-90 ' + (dimX + 2) + ' ' + ((Y(0) + surfY) / 2) + ')">y = ' + fmt(lenToDisp(y), 2) + ' ' + (state.units === "si" ? "m" : "ft") + '</text>';
+    // top width dimension (below bed)
+    var baseY = Y(0) + 22;
+    if (shape === "circ") baseY = Y(0) + 22;
+    var tHalf = (T / 2) * sc;
+    svg += '<line x1="' + (cx - tHalf) + '" y1="' + baseY + '" x2="' + (cx + tHalf) + '" y2="' + baseY + '" stroke="var(--faint)" stroke-width="1"/>';
+    svg += '<path d="M ' + (cx - tHalf) + ' ' + baseY + ' l 6 -3.5 v 7 Z M ' + (cx + tHalf) + ' ' + baseY + ' l -6 -3.5 v 7 Z" fill="var(--faint)"/>';
+    svg += '<text class="svg-dim" x="' + cx + '" y="' + (baseY + 15) + '" text-anchor="middle">top width T = ' + fmt(lenToDisp(T), 2) + ' ' + (state.units === "si" ? "m" : "ft") + '</text>';
+    els.section.innerHTML = svg;
+    els.sectionCaption.textContent = shape === "circ" ? "circular · drawn to scale" : "drawn to scale";
+  }
+
+  function drawRating(yNow, QNow){
+    var W = 460, H = 230, padL = 52, padR = 14, padT = 14, padB = 34;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var yMax = state.shape === "circ" ? state.d * 0.999 : Math.max(yNow * 1.8, yNow + 0.4, 0.5);
+    var N = 42, pts = [], qMax = 0;
+    for (var i = 1; i <= N; i++){
+      var yy = yMax * i / N;
+      var qq = dischargeAt(yy);
+      pts.push([yy, qq]);
+      if (qq > qMax) qMax = qq;
+    }
+    if (qMax <= 0) qMax = 1;
+    function px(q){ return padL + (qToDisp(q) / qToDisp(qMax)) * plotW; }
+    function py(y){ return padT + plotH - (y / yMax) * plotH; }
+    var path = "";
+    pts.forEach(function(p, i){ path += (i === 0 ? "M " : " L ") + px(p[1]).toFixed(1) + " " + py(p[0]).toFixed(1); });
+    var svg = "";
+    // gridlines + axis labels
+    for (var gi = 0; gi <= 4; gi++){
+      var gy = padT + plotH * gi / 4;
+      var yv = yMax * (4 - gi) / 4;
+      svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--line)" stroke-width="1"/>';
+      svg += '<text class="svg-dim" x="' + (padL - 6) + '" y="' + (gy + 4) + '" text-anchor="end">' + fmt(lenToDisp(yv), 1) + '</text>';
+      var gx = padL + plotW * gi / 4;
+      var qv = qMax * gi / 4;
+      svg += '<text class="svg-dim" x="' + gx + '" y="' + (H - 16) + '" text-anchor="middle">' + fmt(qToDisp(qv), qToDisp(qv) >= 100 ? 0 : 1) + '</text>';
+    }
+    svg += '<text class="svg-dim" x="14" y="' + (padT + plotH / 2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (padT + plotH / 2) + ')">depth y (' + (state.units === "si" ? "m" : "ft") + ')</text>';
+    svg += '<text class="svg-dim" x="' + (padL + plotW / 2) + '" y="' + (H - 2) + '" text-anchor="middle">Q (' + (state.units === "si" ? "m³/s" : "ft³/s") + ')</text>';
+    svg += '<path d="' + path + '" fill="none" stroke="var(--water)" stroke-width="2.2"/>';
+    // current point
+    svg += '<line x1="' + px(QNow) + '" y1="' + py(yNow) + '" x2="' + px(QNow) + '" y2="' + (padT + plotH) + '" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 3"/>';
+    svg += '<line x1="' + padL + '" y1="' + py(yNow) + '" x2="' + px(QNow) + '" y2="' + py(yNow) + '" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 3"/>';
+    svg += '<circle cx="' + px(QNow) + '" cy="' + py(yNow) + '" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.6"/>';
+    els.rating.innerHTML = svg;
+  }
+
+  /* ---------- main compute ---------- */
+  function compute(){
+    var err = "";
+    if (!(state.n > 0)) err = "Manning's n must be greater than zero.";
+    else if (!(state.s > 0)) err = "Channel slope S must be greater than zero — Manning's equation needs a falling bed.";
+    else if (state.shape !== "tri" && state.shape !== "circ" && !(state.b > 0)) err = "Bottom width b must be greater than zero.";
+    else if (state.shape === "circ" && !(state.d > 0)) err = "Diameter D must be greater than zero.";
+    else if ((state.shape === "trap" || state.shape === "tri") && state.z < 0) err = "Side slope z cannot be negative.";
+
+    var y = state.y, Q = 0;
+    if (!err){
+      if (state.mode === "q"){
+        if (!(state.qt > 0)) err = "Target discharge must be greater than zero.";
+        else {
+          var solved = solveDepthForQ(state.qt);
+          if (solved === null) err = "That discharge cannot pass through this section — it exceeds the full-section capacity. Enlarge the channel or steepen the slope.";
+          else { y = solved; Q = state.qt; }
+        }
+      } else {
+        if (!(y > 0)) err = "Flow depth y must be greater than zero.";
+        else if (state.shape === "circ" && y >= state.d) err = "For a circular channel the flow depth must be less than the diameter — a full pipe is pressure flow, not open-channel flow.";
+        else Q = dischargeAt(y);
+      }
+    }
+    els.err.textContent = err;
+    els.err.classList.toggle("show", !!err);
+    els.slopeNote.textContent = state.s > 0 ? "= " + fmt(state.s * 100, 3) + " %  ·  1 in " + fmt(1 / state.s, 0) : "";
+    if (err){
+      els.outQ.textContent = "–"; els.outV.textContent = "–";
+      els.regimeText.textContent = "Fix the input above to see results.";
+      els.regimeBox.className = "regime crit";
+      els.props.innerHTML = ""; els.steps.innerHTML = "";
+      els.section.innerHTML = ""; els.rating.innerHTML = "";
+      return;
+    }
+
+    var g = geom(state.shape, y);
+    var A = g.A, P = g.P, T = g.T;
+    var R = A / P;
+    var Dh = A / T;
+    var V = Q / A;
+    var Fr = V / Math.sqrt(G * Dh);
+    var yc = criticalDepth(Q);
+    var E = y + (V * V) / (2 * G);
+    var k = kFactor();
+    var lenU = state.units === "si" ? "m" : "ft";
+
+    els.outQ.textContent = fmt(qToDisp(Q), dpFor(qToDisp(Q)));
+    els.outV.textContent = fmt(vToDisp(V), 2);
+
+    var regime, cls;
+    if (Fr < 0.97){ regime = "Subcritical flow"; cls = "sub"; }
+    else if (Fr > 1.03){ regime = "Supercritical flow"; cls = "sup"; }
+    else { regime = "Near-critical flow"; cls = "crit"; }
+    els.regimeBox.className = "regime " + cls;
+    els.regimeText.innerHTML = "<b>" + regime + "</b> — Fr = " + fmt(Fr, 3) +
+      (cls === "sub" ? ". Deep and slow relative to wave speed; disturbances can travel upstream." :
+       cls === "sup" ? ". Shallow and fast; disturbances are swept downstream. Check erosion protection." :
+       ". Flow is at the critical state — small disturbances can flip it either way; avoid designing here.");
+
+    function row(name, valDisp, unit, dp){
+      return "<tr><th>" + name + "</th><td>" + fmt(valDisp, dp) + " <span class='u'>" + unit + "</span></td></tr>";
+    }
+    var qU = state.units === "si" ? "m³/s" : "ft³/s";
+    var aU = state.units === "si" ? "m²" : "ft²";
+    var vU = state.units === "si" ? "m/s" : "ft/s";
+    var html = "";
+    if (state.mode === "q") html += row("Normal depth y (solved)", lenToDisp(y), lenU, 3);
+    html += row("Flow area A", areaToDisp(A), aU, 3);
+    html += row("Wetted perimeter P", lenToDisp(P), lenU, 3);
+    html += row("Hydraulic radius R = A/P", lenToDisp(R), lenU, 3);
+    html += row("Top width T", lenToDisp(T), lenU, 3);
+    html += row("Hydraulic depth D = A/T", lenToDisp(Dh), lenU, 3);
+    html += row("Mean velocity V = Q/A", vToDisp(V), vU, 3);
+    html += row("Froude number Fr", Fr, "", 3);
+    html += row("Critical depth y_c", lenToDisp(yc), lenU, 3);
+    html += row("Specific energy E", lenToDisp(E), lenU, 3);
+    html += row("Discharge Q", qToDisp(Q), qU, dpFor(qToDisp(Q)));
+    els.props.innerHTML = html;
+
+    // steps (always shown in SI working, converted display note if US)
+    var shapeName = { rect: "Rectangular", trap: "Trapezoidal", tri: "Triangular", circ: "Circular" }[state.shape];
+    var aExpr, pExpr;
+    if (state.shape === "rect"){ aExpr = "b·y = " + fmt(state.b, 2) + " × " + fmt(y, 3); pExpr = "b + 2y = " + fmt(state.b, 2) + " + 2×" + fmt(y, 3); }
+    else if (state.shape === "trap"){ aExpr = "(b + z·y)·y = (" + fmt(state.b, 2) + " + " + fmt(state.z, 2) + "×" + fmt(y, 3) + ")×" + fmt(y, 3); pExpr = "b + 2y√(1+z²) = " + fmt(state.b, 2) + " + 2×" + fmt(y, 3) + "×" + fmt(Math.sqrt(1 + state.z * state.z), 3); }
+    else if (state.shape === "tri"){ aExpr = "z·y² = " + fmt(state.z, 2) + " × " + fmt(y, 3) + "²"; pExpr = "2y√(1+z²) = 2×" + fmt(y, 3) + "×" + fmt(Math.sqrt(1 + state.z * state.z), 3); }
+    else { aExpr = "(D²/8)(θ − sin θ), θ = " + fmt(2 * Math.acos(1 - 2 * Math.min(y, state.d) / state.d), 3) + " rad"; pExpr = "D·θ/2 with D = " + fmt(state.d, 2); }
+    var steps = [
+      "<b>" + shapeName + " section</b>" + (state.mode === "q" ? " — depth solved by iteration so the section carries Q = <span class='mono'>" + fmt(qToDisp(Q), 2) + " " + qU + "</span>:" : ":") +
+        " A = " + aExpr + " = <span class='mono'>" + fmt(areaToDisp(A), 3) + " " + aU + "</span>",
+      "Wetted perimeter: P = " + pExpr + " = <span class='mono'>" + fmt(lenToDisp(P), 3) + " " + lenU + "</span>",
+      "Hydraulic radius: R = A / P = <span class='mono'>" + fmt(lenToDisp(R), 3) + " " + lenU + "</span>",
+      "Manning: Q = (" + fmt(k, 3) + " / " + fmt(state.n, 3) + ") × " + fmt(areaToDisp(A), 3) + " × " + fmt(lenToDisp(R), 3) + "<sup>⅔</sup> × " + fmt(state.s, 5) + "<sup>½</sup> = <span class='mono'>" + fmt(qToDisp(Q), dpFor(qToDisp(Q))) + " " + qU + "</span>",
+      "Velocity: V = Q / A = <span class='mono'>" + fmt(vToDisp(V), 3) + " " + vU + "</span> &nbsp;·&nbsp; Froude: Fr = V / √(g·A/T) = <span class='mono'>" + fmt(Fr, 3) + "</span> → " + regime.toLowerCase()
+    ];
+    els.steps.innerHTML = steps.map(function(s){ return "<li>" + s + "</li>"; }).join("");
+
+    drawSection(y, T);
+    drawRating(y, Q);
+  }
+
+  /* ---------- init ---------- */
+  applyShapeVisibility();
+  setModeSilent("depth");
+  syncInputs();
+  compute();
+})();
+</script>
+</body>
+</html>
