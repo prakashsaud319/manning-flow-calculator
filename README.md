@@ -45,5 +45,5 @@ Test 2 is the interesting one: the published worked example on the FIRGELLI calc
 
 Prakash Saud — architecture undergraduate with a technical civil engineering background; on-the-job training at Mahakali Irrigation Project Stage-III and Mahakali River Training Project.
 
-- Portfolio: https://prakash-saud-portfolio.vercel.app/
-- LinkedIn: https://linkedin.com/in/prakash-saud-93a282420
+- Portfolio: https://www.saudprakash.com.np/
+- LinkedIn: https://linkedin.com/in/prakashsaud
